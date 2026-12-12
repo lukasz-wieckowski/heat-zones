@@ -52,6 +52,7 @@ from .const import (
     WINDOW_DELAY,
 )
 from .home import area_map, area_of_entity
+from .rounding import round_half_up
 
 TEMPERATURE = NumberSelector(
     NumberSelectorConfig(min=MIN_TEMP, max=MAX_TEMP, step=0.5, mode=NumberSelectorMode.BOX, unit_of_measurement="°C")
@@ -90,7 +91,7 @@ def parse_presets(text: str) -> list[dict[str, Any]]:
         name, _, value = line.rpartition(sep)
         name = name.strip()
         try:
-            temperature = round(float(value.strip().replace(",", ".")) * 2) / 2
+            temperature = round_half_up(float(value.strip().replace(",", ".")), 0.5)
         except ValueError:
             raise ValueError(line) from None
         if not name or len(name) > 30 or not MIN_TEMP <= temperature <= MAX_TEMP:

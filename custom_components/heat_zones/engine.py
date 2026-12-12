@@ -100,6 +100,7 @@ from .const import (
 )
 from .home import Area, area_map, area_of_entity, best_weather, companion, last_report, pick_for
 from .outside import Outside, number, parse_time
+from .rounding import round_half_up
 from .schedule import (
     HOLD,
     MANUAL,
@@ -187,10 +188,6 @@ class Zone:
 
 def _clamp(v: float, lo: float, hi: float) -> float:
     return max(lo, min(hi, v))
-
-
-def _round_step(v: float, step: float) -> float:
-    return round(round(v / step) * step, 2)
 
 
 class HeatZones:
@@ -465,7 +462,7 @@ class HeatZones:
                 and new.state != "off"
                 and not self._ours(trv, "target", t_new, now)
             ):
-                target = round((t_new - trv.applied) * 2) / 2
+                target = round_half_up(t_new - trv.applied, 0.5)
                 LOGGER.debug("%s: target %s set on the thermostat", z.name, target)
                 self._manual(z, target, None)
                 self.save_later()
@@ -576,7 +573,7 @@ class HeatZones:
         """A manual change: with the schedule running it holds until the next change (or keeps an explicit hold)."""
         now = now or dt_util.now()
         lo, hi = self.target_range(z)
-        temperature = _clamp(round(temperature * 2) / 2 if preset is None else temperature, lo, hi)
+        temperature = _clamp(round_half_up(temperature, 0.5) if preset is None else temperature, lo, hi)
         p = self._clean(z, now)
         override_now = any(o.start <= now < o.end for o in p.overrides)
         if not p.schedule_active:
@@ -689,7 +686,7 @@ class HeatZones:
             value = temperature
             if value is not None:
                 lo, hi = self.target_range(z)
-                value = _clamp(round(value * 2) / 2, lo, hi)
+                value = _clamp(round_half_up(value, 0.5), lo, hi)
             created, begins = now, start
             if (old := next((x for x in z.state["overrides"] if x.get("override_id") == oid), None)) is not None:
                 previous = Override.from_dict(old, parse_time)
@@ -941,8 +938,8 @@ class HeatZones:
                 candidate = t - (limit - target)
                 if candidate > fed + 0.05:
                     fed = candidate
-                    z.limited_by = {"area": a, "name": z.area_names[a], "limit": limit, "temperature": t}
-            z.fed = round(fed, 1)
+                    z.limited_by = {"area": a, "name": z.area_names[a], "limit": limit, "temperature": round_half_up(t)}
+            z.fed = round_half_up(fed)
 
         for trv in z.trvs:
             st = self.hass.states.get(trv.entity_id)
@@ -986,7 +983,7 @@ class HeatZones:
                     number(st.attributes.get("max_temp")) or MAX_TEMP,
                 )
                 step = number(st.attributes.get("target_temp_step")) or 0.5
-                value = _clamp(_round_step(setpoint, step), lo, hi)
+                value = _clamp(round_half_up(setpoint, step), lo, hi)
                 if number(st.attributes.get("temperature")) != value:
                     await self._send(
                         trv,
@@ -1395,6 +1392,7 @@ class HeatZones:
         target = z.setting.temperature if z.setting else None
         d_point = self.offset_of(z, z.state.get("measure_at"))
         main_limit = z.limits.get(z.main_area)
+        offsets = z.state["learning"].get("offsets") or {}
         result = []
         for a in z.areas:
             predicted = None
@@ -1402,17 +1400,16 @@ class HeatZones:
                 t_main = target - d_point
                 if main_limit is not None:
                     t_main = min(t_main, main_limit)
-                predicted = round(t_main + d_a, 1)
+                predicted = round_half_up(t_main + d_a)
+            temperature, offset = z.temperatures.get(a), offsets.get(a)
             result.append(
                 {
                     "area": a,
                     "name": z.area_names[a],
-                    "temperature": z.temperatures.get(a),
+                    "temperature": round_half_up(temperature) if temperature is not None else None,
                     "sensor": z.sensors.get(a),
                     "limit": z.limits.get(a),
-                    "offset": (
-                        round(o, 1) if (o := (z.state["learning"].get("offsets") or {}).get(a)) is not None else None
-                    ),
+                    "offset": round_half_up(offset) if offset is not None else None,
                     "predicted": predicted,
                 }
             )
@@ -1427,7 +1424,7 @@ class HeatZones:
         if d_point is None or main_limit is None or not any(t.mode != MODE_OWN for t in z.trvs):
             return None
         if z.setting.temperature > main_limit + d_point + 0.05:
-            return round(main_limit + d_point, 1)
+            return round_half_up(main_limit + d_point)
         return None
 
     def reach_at(self, z: Zone) -> str | None:
@@ -1485,7 +1482,7 @@ class HeatZones:
         return {
             "since": n.get("since"),
             "samples": n.get("samples", 0),
-            "offsets": {a: round(v, 1) for a, v in (n.get("offsets") or {}).items()},
+            "offsets": {a: round_half_up(v) for a, v in (n.get("offsets") or {}).items()},
             "rate": n.get("rate"),
             "model": model.describe(m),
             "confidence": model.confidence(m, known),

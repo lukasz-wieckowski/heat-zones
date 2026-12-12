@@ -267,6 +267,36 @@ async def test_short_sensor_gap_keeps_the_corrected_target(hass: HomeAssistant, 
     assert hass.states.get("climate.bedroom").attributes["problem"] == "sensor"
 
 
+async def test_halves_round_up_like_the_card_shows_them(hass: HomeAssistant, home: Home) -> None:
+    """A reading of 22.25 is 22.3 everywhere: as the zone's temperature, in the room's row, sent to the thermostat.
+    The card and Home Assistant show the room sensor as 22.3; Python's round() would make the rest 22.2."""
+    _entry, e = await living_area(hass, home, measure_at="coldest")
+    home.set_temperature(e["hall"], 22.25)
+    home.set_temperature(e["kitchen"], 22.5)
+    home.set_temperature(e["living"], 23.0)
+    await settle(hass)
+    a = hass.states.get(LIVING).attributes
+    assert a["current_temperature"] == 22.3  # "22.3 in the coldest place"
+    assert a["rooms"][2]["temperature"] == 22.3  # the hall, the coldest room
+    assert a["room_temperature_sent"] == 22.3
+    assert home.values("set_value", "number.living_trv_external_temperature_input", "value")[-1] == 22.3
+    home.set_temperature(e["hall"], 21.35)
+    await settle(hass)
+    a = hass.states.get(LIVING).attributes
+    assert (a["current_temperature"], a["room_temperature_sent"]) == (21.4, 21.4)
+
+
+async def test_corrected_target_rounds_halves_up_to_the_thermostat_step(hass: HomeAssistant, home: Home) -> None:
+    bedroom = home.area("Bedroom")
+    trv = home.trv(bedroom, "bedroom_trv", room_input=False, valve=False, current=21.25, target=20.0)
+    home.sensor(bedroom, "bedroom", 20.0)
+    await setup(hass, [zone("Bedroom", [bedroom], offset_max=1.5)])
+    await hass.services.async_call(
+        "climate", "set_temperature", {"entity_id": "climate.bedroom", "temperature": 20}, blocking=True
+    )
+    assert home.values("set_temperature", trv, "temperature")[-1] == 21.5  # 20 + 1.25 at the 0.5 step, not 21.0
+
+
 async def test_thermostat_with_own_mode_and_auto_hvac(hass: HomeAssistant, home: Home) -> None:
     office = home.area("Office")
     trv = home.trv(office, "office_trv", room_input=False, valve=False, hvac_modes=["off", "auto"], state="off")

@@ -21,6 +21,7 @@ from . import HeatZonesConfigEntry
 from .const import DOMAIN
 from .engine import HeatZones, Zone
 from .entity import ZoneEntity
+from .rounding import round_half_up
 
 # Home Assistant 2026.11 moved climate temperatures to a native API (`native_temperature_unit`,
 # `native_current_temperature`, `native_target_temperature`); the old names stop working in 2027.11. Older versions
@@ -114,7 +115,8 @@ class ZoneClimate(ZoneEntity, ClimateEntity):
             return self._target()
 
     def _current(self) -> float | None:
-        return self.zone.current
+        # rounded here: Home Assistant would round it with round() — 22.25 to 22.2 next to a room shown as 22.3
+        return round_half_up(self.zone.current) if self.zone.current is not None else None
 
     def _target(self) -> float | None:
         return self.zone.setting.temperature if self.zone.setting else None

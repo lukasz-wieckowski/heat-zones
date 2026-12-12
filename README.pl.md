@@ -252,6 +252,8 @@ Atrybuty climate: `measure_at`, `rooms` (temperatura, czujnik, granica, wyuczona
 temperatura każdego pokoju), `thermostats` (encja i tryb sterowania), `room_temperature_sent`, `limited_by`,
 `max_reachable`, `reach_at` (kiedy cel ma być osiągnięty), `window_pause`, `open_windows`, `problem`, `source`,
 `reason`, `override_id`, `hold`, `schedule_enabled`, `preset_temperatures`, `next_change` i atrybuty kontraktu.
+Temperatury w nich i bieżąca temperatura strefy są w dziesiątych, połówki w górę, tak jak pokazuje je Home
+Assistant (22,25 → 22,3).
 
 ## Usługi i automatyzacje
 

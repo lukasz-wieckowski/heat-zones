@@ -115,7 +115,6 @@ class ZoneClimate(ZoneEntity, ClimateEntity):
             return self._target()
 
     def _current(self) -> float | None:
-        # rounded here: Home Assistant would round it with round() — 22.25 to 22.2 next to a room shown as 22.3
         return round_half_up(self.zone.current) if self.zone.current is not None else None
 
     def _target(self) -> float | None:

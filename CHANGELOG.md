@@ -23,11 +23,8 @@
 - A room without a reading is a problem only after 15 minutes, like unavailable thermostats. Sensors that have no
   value for a moment after a restart of Home Assistant or Zigbee2MQTT no longer switch the problem sensor on, send a
   signal or move the thermostats to their own thermometers; a corrected target keeps its correction meanwhile.
-- Temperatures are rounded the way Home Assistant and the card show them: halves away from zero, on the number as
-  written. A reading of 22.25 was 22.2 as the zone's temperature and sent to the thermostat (Python's `round()`
-  takes halves to even), but 22.3 in the room's row; now it is 22.3 everywhere. The same rounding is used for the
-  rooms' temperatures, offsets and predictions, `max_reachable`, the texts of signals, the thermostat step of a
-  corrected target (20 + 1.25 at a 0.5 step is 21.5, not 21.0) and temperatures snapped to 0.5.
+- Temperatures, also those sent to thermostats, round halves up like the card and Home Assistant show them
+  (22.25 → 22.3, not 22.2).
 - README in English and Polish with screenshots from a clean Home Assistant, a user manual, automation examples and
   a FAQ; `scripts/demo` builds the demo home and takes the screenshots.
 

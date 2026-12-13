@@ -23,6 +23,7 @@ from itertools import pairwise
 from typing import Any
 
 from .const import HOLD_NEXT, HOLD_PERMANENT, HOLD_UNTIL, MAX_TEMP, MIN_TEMP
+from .rounding import round_half_up
 
 DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 MAX_BLOCKS = 200
@@ -92,7 +93,7 @@ def normalize_weekly(raw: Any, presets: Collection[str]) -> list[dict[str, Any]]
             out["preset_mode"] = preset
         else:
             try:
-                value = round(float(temperature) * 2) / 2
+                value = round_half_up(float(temperature), 0.5)
             except TypeError, ValueError:
                 raise ScheduleError("invalid_temperature", str(temperature)) from None
             if not MIN_TEMP <= value <= MAX_TEMP:

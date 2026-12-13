@@ -252,6 +252,8 @@ Climate attributes: `measure_at`, `rooms` (temperature, sensor, limit, learned o
 per room), `thermostats` (entity and control mode), `room_temperature_sent`, `limited_by`, `max_reachable`,
 `reach_at` (when the target is expected), `window_pause`, `open_windows`, `problem`, `source`, `reason`,
 `override_id`, `hold`, `schedule_enabled`, `preset_temperatures`, `next_change`, and the contract attributes.
+Temperatures in them and the zone's current temperature are in tenths, halves rounded up as Home Assistant shows
+them (22.25 → 22.3).
 
 ## Services and automations
 

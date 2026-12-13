@@ -11,6 +11,8 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 
+from .rounding import round_half_up
+
 TEXTS: dict[str, dict[str, str]] = {
     "en": {
         "preset.comfort": "Comfort",
@@ -89,7 +91,7 @@ def text(hass: HomeAssistant, key: str, **values: Any) -> str:
 
 
 def degrees(hass: HomeAssistant, value: float) -> str:
-    s = f"{value:.1f}".rstrip("0").rstrip(".")
+    s = f"{round_half_up(value):.1f}".rstrip("0").rstrip(".")
     s = s.replace("-", "−")
     if language(hass) == "pl":
         s = s.replace(".", ",")

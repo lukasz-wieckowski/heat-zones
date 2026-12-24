@@ -7,6 +7,11 @@
 - Open-ended overrides (`add_override` with `open_end: true`, agreed with HomeAI and advertised in
   `homeai_schedule.features`): no preheat towards their horizon, and renewals keep the override's age. Fixes heating up an empty home before a rolling "nobody home"
   override is renewed (#2).
+- An open-ended override is shown as lasting until its reason ends, not until its horizon: in the card, in its strip
+  of today and in `sensor.<zone>_next_change` (#7).
+- `binary_sensor.<zone>_problem` also has `homeai_signals`, so other systems still see a zone's problems when none of
+  its thermostats responds (#5).
+- `number.<zone>_valve_limit` updates its state safely when a thermostat's limit changes (#6).
 - The card and the editor elements take every colour, font, size, radius and spacing from the Home Assistant theme
   (light and dark), through `--heat-zones-*` variables with Home Assistant defaults and `::part` names, described
   in the README (Theming). The card also shows the window pause and the zone's problems in their own colours.

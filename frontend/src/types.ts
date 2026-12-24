@@ -44,6 +44,7 @@ export interface Override {
   temperature?: number;
   reason: string;
   source: string;
+  open_end?: boolean;
 }
 
 export interface Schedule {

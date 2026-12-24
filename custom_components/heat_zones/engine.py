@@ -1336,6 +1336,8 @@ class HeatZones:
         if z.state["hvac"] != "heat" or len(z.segments) < 2:
             return None
         seg = z.segments[1]
+        if seg.start in self.program(z).horizons:
+            return None
         return {
             "at": seg.start.isoformat(),
             "temperature": seg.setting.temperature,

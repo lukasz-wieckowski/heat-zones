@@ -8,7 +8,8 @@
   `homeai_schedule.features`): no preheat towards their horizon, and renewals keep the override's age. Fixes heating up an empty home before a rolling "nobody home"
   override is renewed (#2).
 - An open-ended override is shown as lasting until its reason ends, not until its horizon: in the card, in its strip
-  of today and in `sensor.<zone>_next_change` (#7).
+  of today, in `sensor.<zone>_next_change` (#7) and in `homeai_plan`.
+- The card of a zone whose thermostats do not respond says so, keeps the schedule's real state and locks the controls.
 - `binary_sensor.<zone>_problem` also has `homeai_signals`, so other systems still see a zone's problems when none of
   its thermostats responds (#5).
 - `number.<zone>_valve_limit` updates its state safely when a thermostat's limit changes (#6).

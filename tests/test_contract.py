@@ -382,6 +382,18 @@ async def test_open_ended_override(hass: HomeAssistant, home: Home, zones: dict,
     assert hass.states.get("sensor.living_area_next_change").state == "unknown"
     assert hass.states.get(LIVING).attributes["next_change"] is None
     assert hass.states.get(LIVING).attributes["source"] == "override"
+    (planned,) = hass.states.get(LIVING).attributes["homeai_plan"]
+    assert planned["title"] == "Living area: Eco 19 °C (Nobody home)"
+    assert local(planned["start"]) == local("2026-11-17T21:00:00+01:00")
+    guests = {"start": "2026-11-18T18:00:00+01:00", "end": "2026-11-18T22:00:00+01:00", "preset_mode": "comfort"}
+    await call(hass, "add_override", LIVING, override_id="guests", reason="Guests", **guests)
+    plan = hass.states.get(LIVING).attributes["homeai_plan"]
+    assert [(p["start"][11:16], p["end"][11:16]) for p in plan] == [
+        ("21:00", "18:00"),
+        ("18:00", "22:00"),
+        ("22:00", "15:00"),
+    ]
+    await call(hass, "remove_override", LIVING, override_id="guests")
     schedule = (await call(hass, "get_schedule", LIVING))[LIVING]["overrides"]
     assert schedule[0]["open_end"] is True and schedule[0]["start"] == "2026-11-17T21:00:00+01:00"
     # a person turns the heat up; HomeAI renews its horizon — the person still wins

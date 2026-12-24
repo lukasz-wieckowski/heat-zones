@@ -479,7 +479,8 @@ każda integracja termostatu.
   opcjonalne części wersji 1, które termostat rozumie, a nadawcy używają `open_end` tylko z termostatami, które je
   wymieniają.
 - `homeai_plan` = lista `{start, title, end?}` (czasy ISO): harmonogram, nadpisania, trzymanie i nagrzewanie na
-  zapas na najbliższe 36 godzin, najwyżej 50 pozycji. Pusta, gdy strefa jest wyłączona.
+  zapas na najbliższe 36 godzin, najwyżej 50 pozycji. Pusta, gdy strefa jest wyłączona. Nadpisanie bez końca trwa
+  do końca listy albo do początku innego nadpisania.
 - `homeai_signals` = lista `{id, title, severity 0–4, category, description?, need?, group?}`: problemy strefy
   (milczący czujnik, zablokowany zawór, otwarte okno przy grzaniu, głowica bez czujnika pokoju, niedostępne
   głowice), jak w

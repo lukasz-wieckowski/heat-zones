@@ -292,6 +292,17 @@ export class HeatZonesCard extends LitElement {
     return this.hass.states[guess] ? guess : undefined;
   }
 
+  private gone(st: HassEntity): boolean {
+    return st.state === "unavailable" || st.state === "unknown";
+  }
+
+  private scheduleEnabled(st: HassEntity | undefined): boolean {
+    const sw = this.sibling("switch", "schedule");
+    const state = sw ? this.hass.states[sw]?.state : undefined;
+    if (state === "on" || state === "off") return state === "on";
+    return Boolean(st?.attributes.schedule_enabled ?? this.schedule?.enabled);
+  }
+
   private climate(service: string, data: Record<string, unknown> = {}): void {
     this.hass.callService("climate", service, data, { entity_id: this.config.entity });
   }
@@ -343,8 +354,11 @@ export class HeatZonesCard extends LitElement {
     const heating = a.hvac_action === "heating";
     const paused = Boolean(a.window_pause);
     const off = st.state === "off";
+    const gone = this.gone(st);
     const admin = this.hass.user?.is_admin ?? true;
-    const signals = ((a.homeai_signals ?? []) as Signal[]).filter((s) => admin || s.need !== "admin");
+    const problem = gone ? this.sibling("binary_sensor", "problem") : undefined;
+    const reported = a.homeai_signals ?? (problem && this.hass.states[problem]?.attributes.homeai_signals) ?? [];
+    const signals = (reported as Signal[]).filter((s) => admin || s.need !== "admin");
     return html`<div class="top" part="header">
         <h3 class="grow" part="title">${this.config.title ?? a.friendly_name}</h3>
         <button
@@ -363,9 +377,9 @@ export class HeatZonesCard extends LitElement {
         </div>
         ${this.config.show_controls
           ? html`<div class="target glass group" part="target group glass">
-              <button class="icon" part="button icon" @click=${() => this.step(-0.5)} ?disabled=${off}>−</button>
+              <button class="icon" part="button icon" @click=${() => this.step(-0.5)} ?disabled=${off || gone}>−</button>
               <strong part="target-value">${off ? t(language, "off") : degrees(language, a.temperature)}</strong>
-              <button class="icon" part="button icon" @click=${() => this.step(0.5)} ?disabled=${off}>＋</button>
+              <button class="icon" part="button icon" @click=${() => this.step(0.5)} ?disabled=${off || gone}>＋</button>
             </div>`
           : nothing}
       </div>
@@ -376,6 +390,7 @@ export class HeatZonesCard extends LitElement {
             ? html`<button class="link" part="button link" @click=${this.resume}>${t(language, "resume")}</button>`
             : nothing}
         </div>
+        ${gone && !signals.length ? html`<div class="problem" part="problem">${t(language, "no_response")}</div>` : nothing}
         ${signals.map((s) => html`<div class="problem" part="problem">${s.title}</div>`)}
       </div>`;
   }
@@ -389,7 +404,8 @@ export class HeatZonesCard extends LitElement {
     const position = ((now.getHours() * 60 + now.getMinutes()) / 1440) * 100;
     const temps = (a.preset_temperatures ?? {}) as Record<string, number>;
     const next = a.next_change as { at: string; temperature: number; preset_mode: string | null } | null;
-    const status = !a.schedule_enabled ? t(language, "schedule_paused") : bars.length ? t(language, "today") : t(language, "schedule_empty");
+    const enabled = this.scheduleEnabled(st);
+    const status = !enabled ? t(language, "schedule_paused") : bars.length ? t(language, "today") : t(language, "schedule_empty");
     return html`<div class="stack">
       <div class="today-head">
         <span class="muted">${status}</span>
@@ -422,7 +438,7 @@ export class HeatZonesCard extends LitElement {
             <div class="marker" part="now" style="left:${position}%"></div>
           </div>`
         : nothing}
-      ${next && a.schedule_enabled
+      ${next && enabled
         ? html`<div class="muted" part="next">
             ${t(language, "from_time", {
               time: clock(language, next.at, this.hass.locale),
@@ -450,6 +466,7 @@ export class HeatZonesCard extends LitElement {
             class=${active ? "active" : ""}
             part=${parts("button", active && "active")}
             aria-pressed=${active ? "true" : "false"}
+            ?disabled=${this.gone(st)}
             @click=${() => this.climate("set_preset_mode", { preset_mode: p })}
           >
             ${presetName(language, p)}
@@ -462,7 +479,7 @@ export class HeatZonesCard extends LitElement {
   private renderScheduleSheet() {
     const language = lang(this.hass);
     const sw = this.sibling("switch", "schedule");
-    const enabled = sw ? this.hass.states[sw]?.state === "on" : Boolean(this.st?.attributes.schedule_enabled);
+    const enabled = this.scheduleEnabled(this.st);
     return html`<div class="sheet-head">
         <h3 class="grow" part="sheet-title">${t(language, "schedule")}</h3>
         ${sw

@@ -26,7 +26,7 @@ import asyncio
 from collections import deque
 from collections.abc import Callable
 from contextvars import ContextVar
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from statistics import mean
 import time
@@ -1364,8 +1364,13 @@ class HeatZones:
         if z.state["hvac"] != "heat" or not z.segments:
             return []
         p = self.program(z)
+        segments = z.segments
+        if p.horizons:
+            end = segments[-1].end
+            p = replace(p, overrides=[replace(o, end=max(o.end, end)) if o.open_end else o for o in p.overrides])
+            segments = p.timeline(segments[0].start, end)
         result = []
-        for i, seg in enumerate(z.segments):
+        for i, seg in enumerate(segments):
             s = seg.setting
             if s.source == MANUAL:
                 continue

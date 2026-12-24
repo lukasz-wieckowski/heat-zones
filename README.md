@@ -477,7 +477,8 @@ can implement the same contract.
   heats (the zone's own device has no area, so systems should read the rooms from here); `features` lists the
   optional parts of version 1 it understands — senders use `open_end` only with thermostats that list it.
 - `homeai_plan` = list of `{start, title, end?}` (ISO times): the schedule, overrides, holds and preheat of the
-  next 36 hours, at most 50 entries. Empty while the zone is off.
+  next 36 hours, at most 50 entries. Empty while the zone is off. An open-ended override lasts to the end of the
+  list, or until another override starts.
 - `homeai_signals` = list of `{id, title, severity 0–4, category, description?, need?, group?}` — the zone's
   problems (silent sensor, stuck valve, open window while heating, thermostat not using the room sensor,
   thermostats unavailable), as described in HomeAI's

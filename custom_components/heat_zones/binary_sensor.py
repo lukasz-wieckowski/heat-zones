@@ -24,6 +24,7 @@ async def async_setup_entry(
 class ProblemSensor(ZoneEntity, BinarySensorEntity):
     _attr_translation_key = "problem"
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
+    _unrecorded_attributes = frozenset({"homeai_signals"})
 
     def __init__(self, engine: HeatZones, zone: Zone) -> None:
         super().__init__(engine, zone, "problem")
@@ -34,7 +35,11 @@ class ProblemSensor(ZoneEntity, BinarySensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        return {"problem": self.zone.problem, "signals": [s["title"] for s in self.zone.signals]}
+        return {
+            "problem": self.zone.problem,
+            "signals": [s["title"] for s in self.zone.signals],
+            "homeai_signals": self.zone.signals,
+        }
 
 
 class WindowPauseSensor(ZoneEntity, BinarySensorEntity):

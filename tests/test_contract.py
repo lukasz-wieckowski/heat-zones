@@ -295,6 +295,17 @@ async def test_signals_and_plan_format(hass: HomeAssistant, home: Home, zones: d
     assert hass.states.get(BEDROOM).attributes["homeai_plan"] == []
 
 
+async def test_signals_when_no_thermostat_responds(hass: HomeAssistant, home: Home, zones: dict, freezer: Any) -> None:
+    hass.states.async_set(zones["bedroom_trv"], "unavailable")
+    await tick(hass, freezer, times=4)
+    assert hass.states.get(BEDROOM).state == "unavailable"
+    problem = hass.states.get("binary_sensor.bedroom_problem")
+    assert problem.state == "on"
+    (signal,) = problem.attributes["homeai_signals"]
+    assert [signal["title"]] == problem.attributes["signals"]
+    assert signal["severity"] == 2 and signal["need"] == "admin"
+
+
 async def test_presets_for_all_zones_in_one_call(hass: HomeAssistant, zones: dict) -> None:
     await hass.services.async_call(
         "climate", "set_preset_mode", {"entity_id": [LIVING, BEDROOM], "preset_mode": "eco"}, blocking=True
@@ -368,9 +379,9 @@ async def test_open_ended_override(hass: HomeAssistant, home: Home, zones: dict,
     # 22:20 the horizon, 22:30 sleep is colder anyway — move to the morning: comfort at 6:30 would be preheated
     freezer.move_to("2026-11-18 03:00:00+01:00")
     await call(hass, "add_override", LIVING, end="2026-11-18T06:30:00+01:00", reason="Nobody home", **first)
-    nxt = hass.states.get("sensor.living_area_next_change")
-    assert nxt.attributes["source"] == "schedule"  # the horizon, not a preheat
-    assert local(nxt.state) == local("2026-11-18T06:30:00+01:00")
+    assert hass.states.get("sensor.living_area_next_change").state == "unknown"
+    assert hass.states.get(LIVING).attributes["next_change"] is None
+    assert hass.states.get(LIVING).attributes["source"] == "override"
     schedule = (await call(hass, "get_schedule", LIVING))[LIVING]["overrides"]
     assert schedule[0]["open_end"] is True and schedule[0]["start"] == "2026-11-17T21:00:00+01:00"
     # a person turns the heat up; HomeAI renews its horizon — the person still wins

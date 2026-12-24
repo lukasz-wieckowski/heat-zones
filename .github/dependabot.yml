@@ -11,6 +11,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: habluetooth
   - package-ecosystem: npm
     directory: /frontend
     schedule:

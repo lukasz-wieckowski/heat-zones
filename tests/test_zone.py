@@ -202,6 +202,16 @@ async def test_self_repair_of_the_room_sensor(hass: HomeAssistant, home: Home, f
     assert hass.states.get(LIVING).attributes["problem"] is None
 
 
+async def test_valve_limit_follows_the_thermostat(hass: HomeAssistant, home: Home) -> None:
+    await living_area(hass, home)
+    assert float(hass.states.get("number.living_area_valve_limit").state) == 100
+    hass.states.async_set(
+        "number.living_trv_valve_opening_degree", "60", {"min": 0, "max": 100, "unit_of_measurement": "%"}
+    )
+    await hass.async_block_till_done()
+    assert float(hass.states.get("number.living_area_valve_limit").state) == 60
+
+
 async def test_valve_guard(hass: HomeAssistant, home: Home, freezer: Any) -> None:
     _entry, e = await living_area(hass, home)
     await hass.services.async_call(

@@ -229,7 +229,7 @@ thermal model (cooling, heating power, the effect of the outside temperature and
 sensors show how far it got; `heat_zones.reset_learning` starts again.
 
 `sensor.<zone>_next_change` shows when the target changes next, to what and why (`schedule`, `override`,
-`hold`, `preheat`).
+`hold`, `preheat`). It is unknown while an open-ended override lasts, because nobody knows when its reason ends.
 
 ## Entities
 
@@ -482,6 +482,7 @@ can implement the same contract.
   problems (silent sensor, stuck valve, open window while heating, thermostat not using the room sensor,
   thermostats unavailable), as described in HomeAI's
   [docs/integrations.md](https://github.com/lukasz-wieckowski/homeai/blob/main/docs/integrations.md).
+  `binary_sensor.<zone>_problem` has the same attribute and stays available when no thermostat of the zone responds.
 
 **Services** — targets are the zones' climate entities (entity, device, area or label targets work):
 
@@ -506,7 +507,8 @@ Details:
   the schedule; the zone never preheats towards the horizon (a real end, such as the return from a trip, is
   prepared for). A renewal — the same id and value, a later end, the same start or a start of "now" once it has
   begun — keeps the override's age and start, so it does not beat a manual change made since. If nobody renews it,
-  the schedule simply resumes at the horizon. `get_schedule` returns `open_end: true` on such overrides.
+  the schedule simply resumes at the horizon. `get_schedule` returns `open_end: true` on such overrides; the card
+  shows them as lasting until the reason ends.
 - `remove_override` with an unknown id removes nothing (`{removed: 0}`), not an error.
 - `set_schedule` replaces the whole week; days are `mon` … `sun`, times `HH:MM`, temperatures 5–30 °C (rounded to
   0.5). A schedule invalid for any targeted zone changes none.

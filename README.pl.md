@@ -229,7 +229,7 @@ grzania (albo od razu z *Początkiem sezonu grzewczego*) jest dokładny.
 `heat_zones.reset_learning` zaczyna od nowa.
 
 `sensor.<strefa>_next_change` pokazuje, kiedy cel zmieni się następnym razem, na jaki i dlaczego (`schedule`,
-`override`, `hold`, `preheat`).
+`override`, `hold`, `preheat`). Jest nieznany, dopóki trwa nadpisanie bez końca, bo nie wiadomo, kiedy minie powód.
 
 ## Encje
 
@@ -483,7 +483,8 @@ każda integracja termostatu.
 - `homeai_signals` = lista `{id, title, severity 0–4, category, description?, need?, group?}`: problemy strefy
   (milczący czujnik, zablokowany zawór, otwarte okno przy grzaniu, głowica bez czujnika pokoju, niedostępne
   głowice), jak w
-  [docs/integrations.md](https://github.com/lukasz-wieckowski/homeai/blob/main/docs/integrations.md) HomeAI.
+  [docs/integrations.md](https://github.com/lukasz-wieckowski/homeai/blob/main/docs/integrations.md) HomeAI. Ten sam
+  atrybut ma `binary_sensor.<strefa>_problem`, który pozostaje dostępny, gdy żadna głowica strefy nie odpowiada.
 
 **Usługi**: celem są encje climate stref (działa cel encją, urządzeniem, obszarem albo etykietą):
 
@@ -511,7 +512,7 @@ Szczegóły:
   tak). Przedłużenie (ten sam identyfikator i wartość, późniejszy koniec, ten sam początek albo początek „teraz”, gdy
   już trwa) zachowuje wiek i początek nadpisania, więc nie wygrywa z ręczną zmianą zrobioną w międzyczasie. Jeśli
   nikt go nie przedłuży, na horyzoncie po prostu wraca harmonogram. `get_schedule` zwraca przy takich nadpisaniach
-  `open_end: true`.
+  `open_end: true`, a karta pokazuje je jako trwające do odwołania.
 - `remove_override` z nieznanym identyfikatorem nic nie usuwa (`{removed: 0}`) i nie jest błędem.
 - `set_schedule` zastępuje cały tydzień; dni to `mon` … `sun`, godziny `HH:MM`, temperatury 5–30 °C (zaokrąglane
   do 0,5). Harmonogram niepoprawny dla którejkolwiek strefy z celu nie zmienia żadnej.

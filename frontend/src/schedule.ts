@@ -81,7 +81,8 @@ export function todayBars(schedule: Schedule, now: Date): Bar[] {
   midnight.setHours(0, 0, 0, 0);
   for (const o of schedule.overrides) {
     const from = Math.max(0, (new Date(o.start).getTime() - midnight.getTime()) / 60000);
-    const to = Math.min(24 * 60, (new Date(o.end).getTime() - midnight.getTime()) / 60000);
+    const end = new Date(o.end).getTime();
+    const to = o.open_end && end > now.getTime() ? 24 * 60 : Math.min(24 * 60, (end - midnight.getTime()) / 60000);
     if (to > from) bars = paint(bars, from, to, valueOf(o));
   }
   return bars;

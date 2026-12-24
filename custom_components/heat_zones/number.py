@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from homeassistant.components.number import NumberEntity, NumberMode
 from homeassistant.const import PERCENTAGE, EntityCategory
-from homeassistant.core import HomeAssistant
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import HeatZonesConfigEntry
@@ -38,9 +38,11 @@ class ValveLimit(ZoneEntity, NumberEntity):
         from homeassistant.helpers.event import async_track_state_change_event
 
         entities = [t.valve_limit for t in self.zone.trvs if t.valve_limit]
-        self.async_on_remove(
-            async_track_state_change_event(self.hass, entities, lambda _event: self.async_write_ha_state())
-        )
+        self.async_on_remove(async_track_state_change_event(self.hass, entities, self._valve_changed))
+
+    @callback
+    def _valve_changed(self, _event: Event) -> None:
+        self.async_write_ha_state()
 
     @property
     def native_value(self) -> float | None:
